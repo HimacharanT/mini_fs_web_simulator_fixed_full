@@ -1,5 +1,6 @@
-from flask import Flask, render_template, request, redirect, url_for, send_file, flash
 import os, io
+from flask import Flask, render_template, request, redirect, url_for, send_file, flash
+from werkzeug.utils import secure_filename
 from simfs.simulator import MiniFATFileSystem
 
 app = Flask(__name__)
@@ -42,6 +43,42 @@ def delete_disk(disk):
         flash(f'Deleted disk {disk}')
     except Exception as e:
         flash(f'Could not delete disk: {e}')
+    return redirect(url_for('index'))
+@app.route('/disk/<disk>/download')
+def download_disk(disk):
+    path = disk_path(disk)
+    if not os.path.exists(path):
+        flash('Disk not found')
+        return redirect(url_for('index'))
+    # send the file as attachment
+    return send_file(path, as_attachment=True, download_name=disk)
+
+# Upload (import) a disk file
+@app.route('/disk/upload', methods=['POST'])
+def upload_disk():
+    upload = request.files.get('diskfile')
+    if not upload or upload.filename == '':
+        flash('No file selected for upload')
+        return redirect(url_for('index'))
+
+    filename = secure_filename(upload.filename)
+    # enforce a .img extension for safety / clarity
+    if not filename.lower().endswith('.img'):
+        flash('Only .img files are allowed')
+        return redirect(url_for('index'))
+
+    dest = disk_path(filename)
+    # If file exists, allow overwrite only if `overwrite` checkbox present
+    overwrite = request.form.get('overwrite') == 'on'
+    if os.path.exists(dest) and not overwrite:
+        flash('Disk already exists. Check "Overwrite" to replace it.')
+        return redirect(url_for('index'))
+
+    try:
+        upload.save(dest)
+        flash(f'Uploaded disk {filename}')
+    except Exception as e:
+        flash(f'Upload failed: {e}')
     return redirect(url_for('index'))
 
 @app.route('/disk/<disk>')
