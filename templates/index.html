@@ -1,0 +1,26 @@
+<!doctype html>
+<html><head><title>Mini FS Web Simulator</title></head><body>
+<h1>Mini File System Web Simulator</h1>
+<form method="post" action="{{ url_for('create') }}">
+  Disk name: <input name="disk_name" placeholder="disk.img"><br>
+  Blocks: <input name="blocks" value="256"><br>
+  Block size: <input name="blocksize" value="4096"><br>
+  Max files: <input name="maxfiles" value="128"><br>
+  <button>Create</button>
+</form>
+<h2>Available disks</h2>
+<ul>
+{% for d in disks %}
+  <li>
+    <a href="{{ url_for('view_disk', disk=d) }}">{{ d }}</a>
+
+    <!-- Delete disk button (POST) with JS confirm -->
+    <form method="post" action="{{ url_for('delete_disk', disk=d) }}" style="display:inline" onsubmit="return confirm('Delete entire disk {{ d }}? This will remove all files on that disk.')">
+      <button type="submit">Delete disk</button>
+    </form>
+  </li>
+{% else %}
+  <li>(no disks yet)</li>
+{% endfor %}
+</ul>
+</body></html>
